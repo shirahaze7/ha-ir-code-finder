@@ -7,14 +7,11 @@ import pathlib
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
+from .const import DOMAIN
 from .http import async_register_views
 
 _LOGGER = logging.getLogger(__name__)
-DOMAIN = "ir_code_finder"
-DEFAULT_REMOTE_ENTITY = "remote.rm4_pro"
-CATEGORIES = ["climate", "fan", "light", "media_player"]
-RAW_BASE = "https://raw.githubusercontent.com/smartHomeHub/SmartIR/master/codes"
-API_BASE = "https://api.github.com/repos/smartHomeHub/SmartIR/contents/codes"
+from .const import DEFAULT_REMOTE_ENTITY
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
