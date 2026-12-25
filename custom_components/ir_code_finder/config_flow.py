@@ -5,7 +5,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import selector
 
-from . import DEFAULT_REMOTE_ENTITY, DOMAIN
+from .const import DEFAULT_REMOTE_ENTITY, DOMAIN
 
 
 class IRCodeFinderConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
