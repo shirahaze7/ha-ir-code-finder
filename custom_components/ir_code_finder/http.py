@@ -21,6 +21,9 @@ TEST_PREFERENCE = [
 
 
 def async_register_views(hass: HomeAssistant) -> None:
+    if hass.data.get(f"{DOMAIN}_views_registered"):
+        return
+    hass.data[f"{DOMAIN}_views_registered"] = True
     for view in (CategoriesView, FilesView, FileView, SendView):
         hass.http.register_view(view)
 
@@ -169,7 +172,10 @@ class SendView(HomeAssistantView):
         cfg = _cfg(hass)
         if not cfg:
             return self.json({"message": "Integration not set up"}, status_code=503)
-        body = await request.json()
+        try:
+            body = await request.json()
+        except Exception:
+            return self.json({"message": "Invalid JSON"}, status_code=400)
         category = body.get("category")
         code = str(body.get("code", ""))
         command_name = body.get("command")
@@ -191,15 +197,21 @@ class SendView(HomeAssistantView):
                 {"message": f"Unsupported encoding: {cache[key]['encoding']}"},
                 status_code=400,
             )
-        await hass.services.async_call(
-            "remote",
-            "send_command",
-            {
-                "entity_id": cfg["remote_entity"],
-                "command": f"b64:{commands[command_name]}",
-            },
-            blocking=True,
-        )
+        try:
+            await hass.services.async_call(
+                "remote",
+                "send_command",
+                {
+                    "entity_id": cfg["remote_entity"],
+                    "command": f"b64:{commands[command_name]}",
+                },
+                blocking=True,
+            )
+        except Exception as exc:  # noqa: BLE001
+            _LOGGER.exception("Failed to send IR command")
+            return self.json(
+                {"message": f"{type(exc).__name__}: {exc}"}, status_code=502
+            )
         return self.json(
             {
                 "sent": True,
