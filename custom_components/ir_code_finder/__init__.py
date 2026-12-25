@@ -58,7 +58,7 @@ async def _setup_panel(hass: HomeAssistant) -> None:
         frontend_url_path="ir-code-finder",
         sidebar_title="IR Code Finder",
         sidebar_icon="mdi:remote",
-        js_url=f"{static_url}/panel.js?v=1.1.0",
+        js_url=f"{static_url}/panel.js?v=1.1.1",
         require_admin=True,
     )
     _LOGGER.info("IR Code Finder panel registered at /ir-code-finder")
