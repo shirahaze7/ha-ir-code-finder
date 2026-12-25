@@ -22,19 +22,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     }
     async_register_views(hass)
     await _setup_panel(hass)
-    await hass.config_entries.async_forward_entry_setups(entry, ["light"])
-    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
-
-
-async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Panel stays registered; re-registering raises. It is harmless when
     # the entry is removed because API views check hass.data.
-    await hass.config_entries.async_unload_platforms(entry, ["light"])
     hass.data.pop(DOMAIN, None)
     return True
 
@@ -58,7 +51,7 @@ async def _setup_panel(hass: HomeAssistant) -> None:
         frontend_url_path="ir-code-finder",
         sidebar_title="IR Code Finder",
         sidebar_icon="mdi:remote",
-        js_url=f"{static_url}/panel.js?v=1.1.1",
+        js_url=f"{static_url}/panel.js?v=1.1.2",
         require_admin=True,
     )
     _LOGGER.info("IR Code Finder panel registered at /ir-code-finder")
