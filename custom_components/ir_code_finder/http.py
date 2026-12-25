@@ -113,27 +113,60 @@ class RegisterView(HomeAssistantView):
             return self.json({"message": "Invalid JSON"}, status_code=400)
         category = body.get("category")
         code = str(body.get("code", ""))
+        device_name = str(body.get("name", "")).strip()
+        if not device_name:
+            return self.json({"message": "Device name required"}, status_code=400)
         if category not in CATEGORIES or not code.isdigit():
             return self.json({"message": "Unknown file"}, status_code=404)
         data = await async_get_code_file(hass, category, code)
         if not data:
             return self.json({"message": "Failed to fetch code file"}, status_code=502)
-        entry = cfg["entry"]
-        registered = list(entry.options.get("registered", []))
-        item = {
-            "category": category,
-            "code": code,
-            "name": body.get("name") or data["manufacturer"] or f"{category} {code}",
-        }
-        registered = [
-            r for r in registered
-            if not (r.get("category") == category and str(r.get("code")) == code)
-        ]
-        registered.append(item)
-        hass.config_entries.async_update_entry(
-            entry, options={**entry.options, "registered": registered}
+        if data["encoding"].lower() != "base64":
+            return self.json(
+                {"message": f"Unsupported encoding: {data['encoding']}"},
+                status_code=400,
+            )
+        try:
+            path = await hass.async_add_executor_job(
+                _write_broadlink_codes, hass, device_name, data["_commands"]
+            )
+        except Exception as exc:  # noqa: BLE001
+            _LOGGER.exception("Failed to register Broadlink codes")
+            return self.json(
+                {"message": f"{type(exc).__name__}: {exc}"}, status_code=502
+            )
+        # Reload the Broadlink entry so the new codes are usable immediately.
+        from homeassistant.helpers import entity_registry as er
+
+        registry = er.async_get(hass)
+        entity = registry.async_get(cfg["remote_entity"])
+        if entity and entity.config_entry_id:
+            await hass.config_entries.async_reload(entity.config_entry_id)
+        return self.json(
+            {"registered": {"name": device_name, "category": category, "code": code},
+             "path": path}
         )
-        return self.json({"registered": item})
+
+
+def _write_broadlink_codes(hass: HomeAssistant, device_name: str, commands: dict) -> str:
+    """Add commands to the Broadlink learned-codes storage file."""
+    import glob
+    import json
+    import os
+
+    storage_dir = hass.config.path(".storage")
+    files = sorted(glob.glob(os.path.join(storage_dir, "broadlink_remote_*_codes")))
+    if not files:
+        raise FileNotFoundError("Broadlink codes storage file not found")
+    path = files[0]
+    with open(path, encoding="utf-8") as f:
+        store = json.load(f)
+    store.setdefault("data", {})[device_name] = dict(commands)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(store, f, ensure_ascii=False)
+    os.replace(tmp, path)
+    return path
 
 
 class CategoriesView(HomeAssistantView):
