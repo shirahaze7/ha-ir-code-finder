@@ -20,6 +20,12 @@ class IRCodeFinderConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             state.entity_id
             for state in self.hass.states.async_all("remote")
         ]
+        if len(remotes) == 1:
+            await self.async_set_unique_id(DOMAIN)
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title="IR Code Finder", data={"remote_entity": remotes[0]}
+            )
         default = DEFAULT_REMOTE_ENTITY if DEFAULT_REMOTE_ENTITY in remotes else (
             remotes[0] if remotes else DEFAULT_REMOTE_ENTITY
         )
