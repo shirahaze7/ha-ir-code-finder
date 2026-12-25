@@ -114,15 +114,18 @@ class IRCodeFinderPanel extends HTMLElement {
     d.innerHTML = `<b>${code} ${meta.manufacturer}</b>
       <div class="muted">対応モデル: ${(meta.models || []).join(", ") || "-"} / ${meta.controller}</div>
       <div class="cmds"></div>
-      <div class="row"><button class="primary" id="register">このコードで登録</button></div>
-      <p class="muted">反応したら登録ボタンでエンティティ化できます。SmartIR の設定に使う場合:</p>
+      <div class="row">
+        <input id="device-name" placeholder="機器名" size="24">
+        <button class="primary" id="register">このコードで登録</button>
+      </div>
+      <p class="muted">入力した機器名で、Broadlinkの学習コードとして登録します。SmartIR の設定に使う場合:</p>
       <pre>${cat}:\n  - platform: smartir\n    name: ${meta.manufacturer || cat}\n    device_code: ${code}\n    controller_data: ${this._remoteEntity || "remote.rm4_pro"}</pre>`;
     d.querySelector("#register").addEventListener("click", async () => {
       try {
         const r = await this._api("/api/ir_code_finder/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ category: cat, code }),
+          body: JSON.stringify({ category: cat, code, name: d.querySelector("#device-name").value.trim() }),
         });
         this._status("登録しました: " + r.registered.name + "（" + cat + " " + code + "）");
       } catch (e) { this._status("登録エラー: " + e.message); }
