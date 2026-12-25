@@ -1,0 +1,10 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "IR Code Finder",
+        "data": { "remote_entity": "Remote entity" }
+      }
+    }
+  }
+}
