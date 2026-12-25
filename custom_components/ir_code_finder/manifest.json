@@ -1,7 +1,7 @@
 {
   "domain": "ir_code_finder",
   "name": "IR Code Finder",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "documentation": "https://github.com/shirahaze7/ha-ir-code-finder",
   "requirements": [],
   "dependencies": [
