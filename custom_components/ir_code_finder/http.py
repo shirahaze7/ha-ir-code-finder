@@ -24,7 +24,7 @@ def async_register_views(hass: HomeAssistant) -> None:
     if hass.data.get(f"{DOMAIN}_views_registered"):
         return
     hass.data[f"{DOMAIN}_views_registered"] = True
-    for view in (CategoriesView, FilesView, FileView, SendView):
+    for view in (CategoriesView, FilesView, FileView, SendView, RegisterView):
         hass.http.register_view(view)
 
 
@@ -64,6 +64,76 @@ def _flatten_commands(commands: Any, prefix: str = "") -> dict[str, str]:
             elif isinstance(value, dict):
                 out.update(_flatten_commands(value, name))
     return out
+
+
+async def async_get_code_file(hass: HomeAssistant, category: str, code: str):
+    cfg = _cfg(hass)
+    cache = cfg["cache"] if cfg else {}
+    key = f"file:{category}:{code}"
+    if key not in cache:
+        try:
+            data = await _fetch_json(hass, f"{RAW_BASE}/{category}/{code}.json")
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Failed to fetch SmartIR code file")
+            return None
+        commands = _flatten_commands(data.get("commands", {}))
+        test = next(
+            (name for name in TEST_PREFERENCE if name in commands),
+            next(iter(commands), None),
+        )
+        cache[key] = {
+            "category": category,
+            "code": code,
+            "manufacturer": data.get("manufacturer", ""),
+            "models": data.get("supportedModels", []),
+            "controller": data.get("supportedController", ""),
+            "encoding": data.get("commandsEncoding", ""),
+            "command_names": sorted(commands),
+            "test_command": test,
+            "_commands": commands,
+        }
+    return cache[key]
+
+
+class RegisterView(HomeAssistantView):
+    url = "/api/ir_code_finder/register"
+    name = "api:ir_code_finder:register"
+    requires_auth = True
+
+    async def post(self, request: web.Request) -> web.Response:
+        if err := _admin_check(request):
+            return err
+        hass: HomeAssistant = request.app["hass"]
+        cfg = _cfg(hass)
+        if not cfg:
+            return self.json({"message": "Integration not set up"}, status_code=503)
+        try:
+            body = await request.json()
+        except Exception:
+            return self.json({"message": "Invalid JSON"}, status_code=400)
+        category = body.get("category")
+        code = str(body.get("code", ""))
+        if category not in CATEGORIES or not code.isdigit():
+            return self.json({"message": "Unknown file"}, status_code=404)
+        data = await async_get_code_file(hass, category, code)
+        if not data:
+            return self.json({"message": "Failed to fetch code file"}, status_code=502)
+        entry = cfg["entry"]
+        registered = list(entry.options.get("registered", []))
+        item = {
+            "category": category,
+            "code": code,
+            "name": body.get("name") or data["manufacturer"] or f"{category} {code}",
+        }
+        registered = [
+            r for r in registered
+            if not (r.get("category") == category and str(r.get("code")) == code)
+        ]
+        registered.append(item)
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, "registered": registered}
+        )
+        return self.json({"registered": item})
 
 
 class CategoriesView(HomeAssistantView):
@@ -127,36 +197,10 @@ class FileView(HomeAssistantView):
         if category not in CATEGORIES or not code.isdigit():
             return self.json({"message": "Unknown file"}, status_code=404)
         hass: HomeAssistant = request.app["hass"]
-        cfg = _cfg(hass)
-        cache = cfg["cache"] if cfg else {}
-        key = f"file:{category}:{code}"
-        if key not in cache:
-            try:
-                data = await _fetch_json(
-                    hass, f"{RAW_BASE}/{category}/{code}.json"
-                )
-            except Exception as exc:  # noqa: BLE001
-                _LOGGER.exception("Failed to fetch SmartIR code file")
-                return self.json(
-                    {"message": f"{type(exc).__name__}: {exc}"}, status_code=502
-                )
-            commands = _flatten_commands(data.get("commands", {}))
-            test = next(
-                (name for name in TEST_PREFERENCE if name in commands),
-                next(iter(commands), None),
-            )
-            cache[key] = {
-                "category": category,
-                "code": code,
-                "manufacturer": data.get("manufacturer", ""),
-                "models": data.get("supportedModels", []),
-                "controller": data.get("supportedController", ""),
-                "encoding": data.get("commandsEncoding", ""),
-                "command_names": sorted(commands),
-                "test_command": test,
-                "_commands": commands,
-            }
-        result = {k: v for k, v in cache[key].items() if not k.startswith("_")}
+        data = await async_get_code_file(hass, category, code)
+        if not data:
+            return self.json({"message": "Failed to fetch code file"}, status_code=502)
+        result = {k: v for k, v in data.items() if not k.startswith("_")}
         return self.json(result)
 
 
