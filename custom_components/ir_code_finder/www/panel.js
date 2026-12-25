@@ -57,6 +57,7 @@ class IRCodeFinderPanel extends HTMLElement {
     this._status("候補コード一覧を取得中…");
     try {
       const info = await this._api("/api/ir_code_finder/categories");
+      this._remoteEntity = info.remote_entity;
       this._$("remote").textContent = "送信先: " + (info.remote_entity || "未設定");
       const data = await this._api("/api/ir_code_finder/files/" + cat);
       this._codes = data.codes;
@@ -115,7 +116,7 @@ class IRCodeFinderPanel extends HTMLElement {
       <div class="cmds"></div>
       <div class="row"><button class="primary" id="register">このコードで登録</button></div>
       <p class="muted">反応したら登録ボタンでエンティティ化できます。SmartIR の設定に使う場合:</p>
-      <pre>${cat}:\n  - platform: smartir\n    name: ${meta.manufacturer || cat}\n    device_code: ${code}\n    controller_data: （リモコンのエンティティID）</pre>`;
+      <pre>${cat}:\n  - platform: smartir\n    name: ${meta.manufacturer || cat}\n    device_code: ${code}\n    controller_data: ${this._remoteEntity || "remote.rm4_pro"}</pre>`;
     d.querySelector("#register").addEventListener("click", async () => {
       try {
         const r = await this._api("/api/ir_code_finder/register", {
