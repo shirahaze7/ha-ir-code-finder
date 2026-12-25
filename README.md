@@ -1,60 +1,57 @@
 # IR Code Finder
 
-A Home Assistant custom integration that helps you find which infrared code
-controls your device, even when you have lost the original remote.
+リモコンを無くしてしまった機器でも、どの赤外線コードで操作できるかを探せる
+Home Assistantカスタム統合です。
 
-It fetches the community code library from
-[SmartIR](https://github.com/smartHomeHub/SmartIR) (all categories:
-climate, fan, light, media_player) and lets you test-send each candidate
-code through your Broadlink remote (e.g. RM4 Pro) from a sidebar panel.
-Watch the device, find the code it reacts to, then use that `device_code`
-in your [SmartIR](https://github.com/smartHomeHub/SmartIR) configuration.
+[SmartIR](https://github.com/smartHomeHub/SmartIR) のコミュニティコード集
+（全カテゴリ：エアコン、扇風機、照明、テレビ等）を取得し、サイドバーの
+パネルから候補コードをBroadlinkリモコン（RM4 Proなど）でテスト送信できます。
+機器が反応したコードを見つけたら、その `device_code` をSmartIRの設定に
+使えます。
 
-## Features
+## 機能
 
-- Sidebar panel "IR Code Finder" (admin only)
-- All SmartIR categories: climate (air conditioners), fan, light,
-  media_player (TVs and similar)
-- Filter candidates by manufacturer or model name
-- One-click test transmission of a representative command (on/off, ...)
-- Detail view to test every command of a candidate individually
-- Shows a ready-to-paste SmartIR configuration snippet for the matching code
+- サイドバーパネル「IR Code Finder」（管理者のみ）
+- SmartIRの全カテゴリ対応（climate / fan / light / media_player）
+- メーカー名・型番で候補を絞り込み
+- 代表コマンド（on/offなど）をワンクリックでテスト送信
+- 詳細表示で候補の全コマンドを個別にテスト送信
+- 反応したコードのSmartIR設定例を表示
 
-## Requirements
+## 必要なもの
 
-- Home Assistant with a Broadlink universal remote configured
-  (a `remote.*` entity, e.g. RM4 Pro / RM mini)
-- Internet access from Home Assistant (candidate codes are fetched from
-  GitHub at runtime and cached in memory)
+- Broadlinkのユニバーサルリモコンが設定済みのHome Assistant
+  （`remote.*` エンティティ。RM4 Pro / RM miniなど）
+- Home Assistantからインターネットへ接続できること
+  （候補コードは実行時にGitHubから取得し、メモリにキャッシュします）
 
-## Installation
+## インストール
 
-### HACS (custom repository)
+### HACS（カスタムリポジトリ）
 
-1. In HACS, add this repository as a custom repository (category:
-   Integration).
-2. Install "IR Code Finder".
-3. Restart Home Assistant.
+1. HACSでこのリポジトリをカスタムリポジトリとして追加
+   （カテゴリ：統合）
+2. 「IR Code Finder」をインストール
+3. Home Assistantを再起動
 
-### Manual
+### 手動
 
-Copy `custom_components/ir_code_finder` into your Home Assistant
-`config/custom_components/` directory and restart Home Assistant.
+`custom_components/ir_code_finder` をHome Assistantの
+`config/custom_components/` にコピーして再起動してください。
 
-## Setup
+## セットアップ
 
-1. Go to **Settings → Devices & services → Add integration** and search for
-   **IR Code Finder**.
-2. Select your Broadlink remote entity.
-3. Open **IR Code Finder** in the sidebar.
+1. 設定 → デバイスとサービス → 統合を追加 → **IR Code Finder**
+2. Broadlinkリモコンのエンティティを選択
+3. サイドバーの **IR Code Finder** を開く
 
-## Usage
+## 使い方
 
-1. Pick a category (for example, light for a ceiling light).
-2. Optionally filter by manufacturer/model if you have a guess.
-3. Press **Test send** on a candidate and watch whether the device reacts.
-4. If it reacts, open the detail view to verify other commands, then copy
-   the `device_code` into your SmartIR configuration, for example:
+1. カテゴリを選ぶ（シーリングライトなら light）
+2. 心当たりがあればメーカー名・型番で絞り込む
+3. 候補の「テスト送信」を押して、機器が反応するか見る
+4. 反応したら詳細で他のコマンドも確認し、`device_code` を
+   SmartIRの設定に書く
 
 ```yaml
 light:
@@ -64,19 +61,75 @@ light:
     controller_data: remote.rm4_pro
 ```
 
-## Notes
+## 注意
 
-- Test transmissions really emit IR signals. Make sure nobody is relying
-  on the device state while you search (air conditioners will turn on/off,
-  TVs may change volume, and so on).
+- テスト送信は実際に赤外線を出します。エアコンが点いたり消えたり、
+  テレビの音量が変わったりするので、機器の状態に影響してもよい
+  状況で探してください。
+- 送信できるのはSmartIRコード集のBase64形式Broadlinkコードのみです。
+- この統合はコード学習はしません。学習はBroadlink統合の
+  `remote.learn_command` を使ってください。
+
+## ライセンス
+
+MIT。[LICENSE](LICENSE) を参照してください。
+
+候補赤外線コードは [SmartIR](https://github.com/smartHomeHub/SmartIR)
+プロジェクトとその貢献者によるものです。このプロジェクトはそれらを
+取得してテスト送信するだけです。
+
+---
+
+## English
+
+IR Code Finder is a Home Assistant custom integration that helps you find
+which infrared code controls your device, even when you have lost the
+original remote.
+
+It fetches the community code library from
+[SmartIR](https://github.com/smartHomeHub/SmartIR) (all categories:
+climate, fan, light, media_player) and lets you test-send each candidate
+code through your Broadlink remote (e.g. RM4 Pro) from a sidebar panel.
+Watch the device, find the code it reacts to, then use that `device_code`
+in your SmartIR configuration.
+
+### Features
+
+- Sidebar panel "IR Code Finder" (admin only)
+- All SmartIR categories: climate, fan, light, media_player
+- Filter candidates by manufacturer or model name
+- One-click test transmission of a representative command
+- Detail view to test every command of a candidate individually
+- Shows a ready-to-paste SmartIR configuration snippet
+
+### Requirements
+
+- Home Assistant with a Broadlink universal remote configured
+  (a `remote.*` entity)
+- Internet access from Home Assistant
+
+### Installation
+
+Add this repository to HACS as a custom repository (category:
+Integration), install "IR Code Finder", and restart Home Assistant.
+Or copy `custom_components/ir_code_finder` into your
+`config/custom_components/` directory manually.
+
+### Setup and usage
+
+Add the integration from **Settings → Devices & services**, select your
+Broadlink remote entity, then open **IR Code Finder** in the sidebar.
+Pick a category, test-send candidates, and watch whether the device
+reacts.
+
+### Notes
+
+- Test transmissions really emit IR signals; device state may change.
 - Only Base64-encoded Broadlink codes from the SmartIR library are sent.
-- This integration does not learn codes; for learning, use the Broadlink
-  integration's `remote.learn_command` action.
+- This integration does not learn codes.
 
-## License
+### License
 
-MIT. See [LICENSE](LICENSE).
-
-Candidate IR codes are provided by the
+MIT. See [LICENSE](LICENSE). Candidate IR codes are provided by the
 [SmartIR](https://github.com/smartHomeHub/SmartIR) project and its
-contributors; this project only fetches and test-sends them.
+contributors.
