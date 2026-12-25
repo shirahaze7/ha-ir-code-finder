@@ -105,6 +105,7 @@ class IRCodeFinderPanel extends HTMLElement {
     this._$("count").textContent = shown + " 件";
   }
   async _detail(cat, code) {
+   try {
     const meta = this._meta[cat + ":" + code] || await this._api(`api/ir_code_finder/file/${cat}/${code}`);
     this._meta[cat + ":" + code] = meta;
     const d = this._$("detail");
@@ -122,16 +123,20 @@ class IRCodeFinderPanel extends HTMLElement {
       cmds.appendChild(b);
     }
     d.scrollIntoView({ behavior: "smooth" });
+   } catch (e) { this._status("エラー: " + e.message); }
   }
   async _send(cat, code, command) {
-    if (!command) {
-      const meta = await this._api(`api/ir_code_finder/file/${cat}/${code}`);
-      command = meta.test_command;
-    }
+    try {
+      if (!command) {
+        const meta = await this._api(`api/ir_code_finder/file/${cat}/${code}`);
+        command = meta.test_command;
+      }
+    } catch (e) { this._status("送信エラー: " + e.message); return; }
     this._status(`送信中: ${cat} ${code} ${command} … 照明・機器の反応を見てください`);
     try {
       await this._api("api/ir_code_finder/send", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ category: cat, code, command }),
       });
       this._status(`送信しました: ${cat} ${code} ${command}。反応しましたか？`);
