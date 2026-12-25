@@ -9,7 +9,7 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from . import API_BASE, CATEGORIES, DOMAIN, RAW_BASE
+from .const import API_BASE, CATEGORIES, DOMAIN, RAW_BASE
 
 _LOGGER = logging.getLogger(__name__)
 
