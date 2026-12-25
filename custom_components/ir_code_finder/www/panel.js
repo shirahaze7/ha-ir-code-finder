@@ -113,8 +113,19 @@ class IRCodeFinderPanel extends HTMLElement {
     d.innerHTML = `<b>${code} ${meta.manufacturer}</b>
       <div class="muted">対応モデル: ${(meta.models || []).join(", ") || "-"} / ${meta.controller}</div>
       <div class="cmds"></div>
-      <p class="muted">反応したら、この device_code を SmartIR の設定に使えます:</p>
+      <div class="row"><button class="primary" id="register">このコードで登録</button></div>
+      <p class="muted">反応したら登録ボタンでエンティティ化できます。SmartIR の設定に使う場合:</p>
       <pre>${cat}:\n  - platform: smartir\n    name: ${meta.manufacturer || cat}\n    device_code: ${code}\n    controller_data: （リモコンのエンティティID）</pre>`;
+    d.querySelector("#register").addEventListener("click", async () => {
+      try {
+        const r = await this._api("/api/ir_code_finder/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ category: cat, code }),
+        });
+        this._status("登録しました: " + r.registered.name + "（" + cat + " " + code + "）");
+      } catch (e) { this._status("登録エラー: " + e.message); }
+    });
     const cmds = d.querySelector(".cmds");
     for (const name of meta.command_names) {
       const b = document.createElement("button");
