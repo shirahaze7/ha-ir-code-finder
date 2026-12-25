@@ -1,0 +1,11 @@
+{
+  "domain": "ir_code_finder",
+  "name": "IR Code Finder",
+  "version": "1.0.0",
+  "documentation": "https://github.com/smartHomeHub/SmartIR",
+  "requirements": [],
+  "dependencies": ["http", "frontend"],
+  "codeowners": [],
+  "iot_class": "cloud_polling",
+  "config_flow": true
+}
