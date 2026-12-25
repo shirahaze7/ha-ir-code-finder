@@ -56,9 +56,9 @@ class IRCodeFinderPanel extends HTMLElement {
     const cat = this._$("category").value;
     this._status("候補コード一覧を取得中…");
     try {
-      const info = await this._api("ir_code_finder/categories");
+      const info = await this._api("api/ir_code_finder/categories");
       this._$("remote").textContent = "送信先: " + (info.remote_entity || "未設定");
-      const data = await this._api("ir_code_finder/files/" + cat);
+      const data = await this._api("api/ir_code_finder/files/" + cat);
       this._codes = data.codes;
       this._status("");
       this._renderList();
@@ -73,7 +73,7 @@ class IRCodeFinderPanel extends HTMLElement {
       await Promise.all(codes.slice(i, i + 8).map(async (code) => {
         const key = cat + ":" + code;
         if (this._meta[key]) return;
-        try { this._meta[key] = await this._api(`ir_code_finder/file/${cat}/${code}`); }
+        try { this._meta[key] = await this._api(`api/ir_code_finder/file/${cat}/${code}`); }
         catch (e) { /* ignore */ }
       }));
       this._renderList();
@@ -105,7 +105,7 @@ class IRCodeFinderPanel extends HTMLElement {
     this._$("count").textContent = shown + " 件";
   }
   async _detail(cat, code) {
-    const meta = this._meta[cat + ":" + code] || await this._api(`ir_code_finder/file/${cat}/${code}`);
+    const meta = this._meta[cat + ":" + code] || await this._api(`api/ir_code_finder/file/${cat}/${code}`);
     this._meta[cat + ":" + code] = meta;
     const d = this._$("detail");
     d.hidden = false;
@@ -125,12 +125,12 @@ class IRCodeFinderPanel extends HTMLElement {
   }
   async _send(cat, code, command) {
     if (!command) {
-      const meta = await this._api(`ir_code_finder/file/${cat}/${code}`);
+      const meta = await this._api(`api/ir_code_finder/file/${cat}/${code}`);
       command = meta.test_command;
     }
     this._status(`送信中: ${cat} ${code} ${command} … 照明・機器の反応を見てください`);
     try {
-      await this._api("ir_code_finder/send", {
+      await this._api("api/ir_code_finder/send", {
         method: "POST",
         body: JSON.stringify({ category: cat, code, command }),
       });
